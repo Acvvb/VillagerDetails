@@ -10,10 +10,18 @@ The full inventory of injection points, grouped by target class, with accessors 
 
 ## English
 
-> Source of the inventory: `v26.2/src/server/resources/villagerdetails.server.mixins.json` (45 entries) and
-> `v26.3/src/server/resources/villagerdetails.server.mixins.json` (47 entries);
+> Source of the inventory: `v26.2/src/server/resources/villagerdetails.server.mixins.json` (45 entries) +
+> `villagerdetails.server.piston.mixins.json` (1 entry, the piston rule's server side) and
+> `v26.3/src/server/resources/villagerdetails.server.mixins.json` (46 entries) + the same
+> `villagerdetails.server.piston.mixins.json` (1 entry);
 > the client's `villagerdetails.client.mixins.json` carries **exactly one** client mixin
 > (`ClientBlockStateBasePistonPushMixin` — the piston rule's mirror; everything else is shared/common).
+>
+> The piston server mixin is kept in its own config on purpose: it must stay `environment: server` in every
+> artifact (the `-all` jar pins it via `pinnedServerMixinConfigs` in the root `build.gradle`), otherwise on a
+> physical client it would load next to the client mirror and both would inject the same two points in
+> `PistonBaseBlock` (`@Redirect` conflict + `defaultRequire = 1` startup crash). With the split, a physical
+> client always runs only the mirror, a dedicated server always runs only the server side.
 >
 > **41 common + 5 version-specific (+ the 1 that 26.3 alone has)**. The 6 version-specific entries are compared
 > in [09](09-version-adapter.md); this chapter only lists **what is injected**.
@@ -122,7 +130,10 @@ The piston rule is the one place where **the client mixin is not optional**: the
 on the client (`triggerEvent` → `moveBlocks` → `resolve`, for the animation), and in single player the server
 mixin config is `environment: server`, so the logic actually executed there is
 `villagerdetails.client.mixins.json`'s `block.pistonPush.ClientBlockStateBasePistonPushMixin` — the same two
-injection points, reading the synced list mirror (`PistonPushRuleCache`) instead of the config file.
+injection points, reading the synced list mirror (`PistonPushRuleCache`) instead of the config file. That is
+why the server half lives in `villagerdetails.server.piston.mixins.json` and stays `environment: server` even
+inside the `-all` jar (on a physical client only the mirror loads; on a dedicated server only the server mixin
+loads) — the two halves never meet in one environment.
 
 `EntityUUIDWarningMixin` lives in `mixin/fix/log/` (package `com.villagerdetails.mixin.fix.log`) and is listed
 as `fix.log.EntityUUIDWarningMixin` in both version layers' `villagerdetails.server.mixins.json`. It only
@@ -184,10 +195,17 @@ reported nothing at startup.
 
 ## 中文
 
-> 清单来源：`v26.2/src/server/resources/villagerdetails.server.mixins.json`（46 条）与
-> `v26.3/src/server/resources/villagerdetails.server.mixins.json`（47 条）；
+> 清单来源：`v26.2/src/server/resources/villagerdetails.server.mixins.json`（45 条）+
+> `villagerdetails.server.piston.mixins.json`（1 条，活塞规则的服务端一半）与
+> `v26.3/src/server/resources/villagerdetails.server.mixins.json`（46 条）+ 同一份
+> `villagerdetails.server.piston.mixins.json`（1 条）；
 > 客户端 `villagerdetails.client.mixins.json` 里**只有 1 个**客户端 mixin
 > （`ClientBlockStateBasePistonPushMixin` —— 活塞规则的镜像，其余全是两端共用的）。
+>
+> 活塞的服务端 mixin 故意单独放一份配置：它在所有产物里都必须保持 `environment: server`
+> （`-all` 包由根 `build.gradle` 的 `pinnedServerMixinConfigs` 锁住），否则物理客户端上它会和客户端镜像
+> 同时加载、两份 mixin 注入 `PistonBaseBlock` 的同两处（`@Redirect` 冲突 + `defaultRequire = 1` 启动崩溃）。
+> 拆开后：物理客户端永远只有镜像生效，专用服务端永远只有服务端那份生效。
 >
 > **common 41 个 + 版本专属 5 个（+ 26.3 独有的 1 个）**。版本专属的 6 个在 [09](09-version-adapter.md) 里讲差异，本篇只列“注入了什么”。
 
@@ -293,7 +311,9 @@ reported nothing at startup.
 （`triggerEvent` → `moveBlocks` → `resolve`，动画要用），而单人游戏里服务端那份 mixin 配置是
 `environment: server`，真正执行的是 `villagerdetails.client.mixins.json` 里的
 `block.pistonPush.ClientBlockStateBasePistonPushMixin` —— 同样两处注入点，读的是同步下来的
-名单镜像（`PistonPushRuleCache`）而不是配置文件。
+名单镜像（`PistonPushRuleCache`）而不是配置文件。所以服务端那一半单独放在
+`villagerdetails.server.piston.mixins.json`，即使在 `-all` 包里也保持 `environment: server`
+（物理客户端只加载镜像，专用服务端只加载服务端那份）—— 两份永远不会在同一环境里碰面。
 
 `EntityUUIDWarningMixin` 放在 `mixin/fix/log/`（包名 `com.villagerdetails.mixin.fix.log`），
 两份版本层的 `villagerdetails.server.mixins.json` 都登记为 `fix.log.EntityUUIDWarningMixin`。

@@ -8,7 +8,6 @@
     "block.endPortalGravityBlock.EndPortalGravityMixin",
     "block.explosionResistance.ExplosionResistanceMixin",
     "block.miningResistance.MiningResistanceMixin",
-    "block.pistonPush.PistonBaseBlockMixin",
     "block.portalBinding.EntityPortalMixin",
     "block.portalPiglinNoSpawn.NetherPortalSpawnMixin",
     "block.power.BlockStateBaseConductorMixin",

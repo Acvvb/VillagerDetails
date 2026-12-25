@@ -10,6 +10,14 @@ plugins {
 // 只影响这几个字符，其它输出与 JsonOutput 完全一致。
 def JSON_UNESCAPED = new JsonGenerator.Options().disableUnicodeEscaping().build()
 
+// 与「客户端镜像 mixin」成对的服务端 mixin 配置。
+// 这些配置在 client / all（以及 includeServerInClient）产物里必须锁死 environment=server，
+// 不能像普通服务端 mixin 那样放宽成 * —— 物理客户端上只允许客户端镜像那一份生效，
+// 否则两份 mixin 会注入同一个目标（@Redirect 冲突被跳过 + defaultRequire=1 直接启动崩溃）。
+// 物理客户端单人时由客户端镜像（读同步下来的名单）处理活塞逻辑，专用服务端由这里的服务端
+// mixin（读服务端配置）处理，两个物理端各自都只有一份注入。
+def pinnedServerMixinConfigs = ['villagerdetails.server.piston.mixins.json'] as Set
+
 subprojects { sp ->
     sp.plugins.withId('java') {
         def javaVersion = JavaVersion.toVersion(sp.property('java_version').toString())
@@ -139,6 +147,8 @@ subprojects { sp ->
                     //   - environment: client 在 client / all 包里保留（all 包装到专用服时会被环境过滤掉）
                     //   - environment: server 在 server 包里保留；all / includeServerInClient 时放宽成 *
                     //     （单人是 client 物理端，写 server 的配置在单人里根本不会加载）
+                    //   - 例外：pinnedServerMixinConfigs 里的配置始终锁死 server（与客户端镜像成对，
+                    //     物理客户端上放宽成 * 会和客户端镜像重复注入同一目标）
                     def kept = (json.mixins ?: []).findAll { entry ->
                         if (!(entry instanceof Map)) return true
                         def env = entry.environment ?: '*'
@@ -149,6 +159,7 @@ subprojects { sp ->
                     }
                     json.mixins = kept.collect { entry ->
                         if (entry instanceof Map && entry.environment == 'server'
+                                && !(entry.config in pinnedServerMixinConfigs)
                                 && (side == 'all' || (side == 'client' && withServer))) {
                             return [config: entry.config, environment: '*']
                         }

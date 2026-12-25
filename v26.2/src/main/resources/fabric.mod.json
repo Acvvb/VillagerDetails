@@ -33,6 +33,10 @@
     {
       "config": "villagerdetails.server.mixins.json",
       "environment": "server"
+    },
+    {
+      "config": "villagerdetails.server.piston.mixins.json",
+      "environment": "server"
     }
   ],
   "depends": {
